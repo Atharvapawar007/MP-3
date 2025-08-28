@@ -3,12 +3,12 @@
 ## Overview
 - The BusTrack Admin Portal consists of:
   - Frontend: React + TypeScript app in `Frontend/`
-  - Backend: Node.js/Express + MongoDB API in `Backend/`
+  - Backend: Node.js/Express + MySQL (Sequelize ORM) API in `Backend/`
 - Purpose: Manage drivers, buses, and students; support authentication and password reset; send credentials/invitations via email.
 
 ## Tech Stack
 - Frontend: React, TypeScript, Vite, lucide-react, sonner (toasts)
-- Backend: Node.js, Express, Mongoose (MongoDB), JWT, bcrypt
+- Backend: Node.js, Express, Sequelize (MySQL), JWT, bcrypt
 - Auth: Token-based (JWT), token stored in localStorage
 
 ## Frontend Architecture
@@ -34,24 +34,24 @@
     - Search by name or PRN
     - Add, edit, delete students
     - Send invitations, bulk credentials
-    - Uses GET `/api/buses/list`, GET `/api/students/list?busId=`, POST/PUT/DELETE
+    - Uses GET `/api/buses/list`, GET `/api/students/list?busNumber=<busNumber>`, POST/PUT/DELETE
   - Forgot/New Password pages (as routed by [App.tsx](cci:7://file:///f:/BusTrack%20App/Frontend/src/App.tsx:0:0-0:0))
     - Interact with `/api/auth/forgot-password` and `/api/auth/reset-password`
 
 - Types:
   - [src/types/index.ts](cci:7://file:///f:/BusTrack%20App/Frontend/src/types/index.ts:0:0-0:0) defines [Bus](cci:2://file:///f:/BusTrack%20App/Frontend/src/types/index.ts:0:0-11:1), [Driver](cci:2://file:///f:/BusTrack%20App/Frontend/src/types/index.ts:13:0-26:1), [Student](cci:2://file:///f:/BusTrack%20App/Frontend/src/App.tsx:23:0-34:1), [ApiResponse](cci:2://file:///f:/BusTrack%20App/Frontend/src/types/index.ts:44:0-49:1)
-  - Note: Students use PRN as `id` (maps to Mongo `_id`)
+  - Note: Students use PRN as `id` (maps to MySQL `prn`)
 
 - API Service:
   - [src/services/api.ts](cci:7://file:///f:/BusTrack%20App/Frontend/src/services/api.ts:0:0-0:0) wraps fetch with Authorization header (from localStorage token)
-  - [src/config/api.ts](cci:7://file:///f:/BusTrack%20App/Frontend/src/config/api.ts:0:0-0:0) provides similar endpoints and maps Mongo `_id` to `id` for UI
+  - [src/config/api.ts](cci:7://file:///f:/BusTrack%20App/Frontend/src/config/api.ts:0:0-0:0) provides similar endpoints and maps MySQL `prn` to `id` for UI
 
 ## Backend Architecture
-- Entry: [Backend/src/index.js](cci:7://file:///f:/BusTrack%20App/Backend/src/index.js:0:0-0:0)
+- Entry: `Backend/src/index.js`
   - Express app
   - CORS configured for frontend origin
   - Routes mounted under `/api`: `/auth`, `/drivers`, `/students`, `/buses`
-  - Connects to MongoDB using `MONGO_URI`
+  - Connects to MySQL using Sequelize (`Backend/src/services/database.js`)
 
 - Routes:
   - [Backend/src/routes/authRoutes.js](cci:7://file:///f:/BusTrack%20App/Backend/src/routes/authRoutes.js:0:0-0:0)
@@ -59,30 +59,38 @@
   - [Backend/src/routes/studentRoutes.js](cci:7://file:///f:/BusTrack%20App/Backend/src/routes/studentRoutes.js:0:0-0:0) (protected)
   - [Backend/src/routes/busRoutes.js](cci:7://file:///f:/BusTrack%20App/Backend/src/routes/busRoutes.js:0:0-0:0) (protected)
 
-- Models:
-  - [Backend/src/models/User.js](cci:7://file:///f:/BusTrack%20App/Backend/src/models/User.js:0:0-0:0)
+- Models (Sequelize):
+  - `Backend/src/models/User.js`
     - email, hashed password, role (admin/sub-admin)
     - resetPasswordToken + resetPasswordExpires
-  - [Backend/src/models/Driver.js](cci:7://file:///f:/BusTrack%20App/Backend/src/models/Driver.js:0:0-0:0)
-    - name, number, gender, contact, email, photo, busPlate, busNumber, busPhoto, userId
-    - Uniqueness: number, email, busPlate, busNumber
-  - [Backend/src/models/Student.js](cci:7://file:///f:/BusTrack%20App/Backend/src/models/Student.js:0:0-0:0)
-    - `_id` = PRN
-    - name, gender, email, busId (ref Driver), username, password
-    - flags: credentialsGenerated, invitationSent
-    - Indexes on busId and email
-    - JSON transform mapping `_id` -> `id`
+  - `Backend/src/models/Bus.js`
+    - PK: `busNumber` (`bus_number`)
+    - numberPlate (`number_plate`, unique), optional `driverNumber`
+    - status/telemetry fields: `isActive`, `currentLatitude`, `currentLongitude`, `lastLocationUpdate`
+    - `studentsAlloted` (`students_alloted`) maintained by controllers
+  - `Backend/src/models/Driver.js`
+    - PK: `driverNumber` (`driver_number`)
+    - name, gender, contact, email (unique)
+    - Optional FK: `busNumber` (`bus_number`)
+  - `Backend/src/models/Student.js`
+    - PK: `prn`
+    - name, gender, email (unique), FK `busNumber` (`bus_number`)
+    - `invitationSent` flag
+
+- Associations (`Backend/src/models/index.js`):
+  - Bus Driver: one-to-one via `driverNumber` or `busNumber` aliases
+  - Bus Student: one-to-many via `busNumber`
 
 - Controllers:
-  - [Backend/src/controllers/authController.js](cci:7://file:///f:/BusTrack%20App/Backend/src/controllers/authController.js:0:0-0:0)
+  - `Backend/src/controllers/authController.js`
     - register, login, forgotPassword, resetPassword
     - Issues JWT, hashes passwords, sends emails
-  - [Backend/src/controllers/driverController.js](cci:7://file:///f:/BusTrack%20App/Backend/src/controllers/driverController.js:0:0-0:0)
+  - `Backend/src/controllers/driverController.js`
     - addDriver, getDrivers, getDriverById, updateDriver, deleteDriver
-    - Deleting a driver also handles associated students
-  - [Backend/src/controllers/studentController.js](cci:7://file:///f:/BusTrack%20App/Backend/src/controllers/studentController.js:0:0-0:0)
+  - `Backend/src/controllers/studentController.js`
     - addStudent, updateStudent (handles PRN change), deleteStudent, getStudents
     - sendStudentCredentials, sendBulkCredentials, sendInvitations, cleanupIndexes
+    - Maintains `buses.students_alloted` after student create/delete
   - Middleware: JWT verification for protected routes
 
 ## API Endpoints (Summary)
@@ -101,7 +109,7 @@
   - POST `/api/students/add`
   - PUT `/api/students/update/:id`
   - DELETE `/api/students/delete/:id`
-  - GET `/api/students/list?busId=<driverId>`
+  - GET `/api/students/list?busNumber=<busNumber>`
   - POST `/api/students/send-credentials/:id`
   - POST `/api/students/send-bulk-credentials`
   - POST `/api/students/send-invitations`
@@ -110,9 +118,15 @@
   - GET `/api/buses/list`
 
 ## Data Model Notes
-- Driver uniqueness constraints ensure no duplicates for bus identifiers and contact
-- Student uses PRN as primary key (`_id`)
-- Frontend expects `id` fields (mapped from Mongo’s `_id`)
+- Column names in the DB are snake_case; Sequelize model fields are camelCase with `field` mappings (e.g., `busNumber` `bus_number`).
+- Primary keys:
+  - Bus: `bus_number`
+  - Driver: `driver_number`
+  - Student: `prn`
+- Relationships:
+  - Student Bus via `bus_number`
+  - Driver may reference Bus via `bus_number`; Bus may reference Driver via `driver_number` alias
+- `buses.students_alloted` is kept in sync by the student controller after create/delete operations.
 
 ## Authentication Flow
 - Login ([LoginPage.tsx](cci:7://file:///f:/BusTrack%20App/Frontend/src/components/LoginPage.tsx:0:0-0:0)): stores JWT in localStorage
@@ -134,14 +148,14 @@
 
 ## Environment Variables
 - Backend requires:
-  - `MONGO_URI`
+  - `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASSWORD`
   - `JWT_SECRET`
-  - `EMAIL_HOST` (and related email config)
+  - `EMAIL_HOST`, `EMAIL_PORT`, `EMAIL_USER`, `EMAIL_PASS` (and related email config)
   - `RESET_PASSWORD_SECRET`
 
 ## Operational Notes
-- Token is stored in localStorage and read by [src/services/api.ts](cci:7://file:///f:/BusTrack%20App/Frontend/src/services/api.ts:0:0-0:0)
-- Backend logs are verbose for delete/update operations (useful for debugging)
+- Token is stored in localStorage and read by `Frontend/src/services/api.ts`
+- Backend logs are verbose for add/update/delete operations (useful for debugging)
 - Frontend uses toast notifications (`sonner`) for feedback
 - Base64 image uploads for drivers and buses
 

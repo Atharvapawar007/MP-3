@@ -30,10 +30,10 @@ const apiRequest = async <T>(url: string, options: RequestInit = {}): Promise<T>
 // Main API service object
 const api = {
   // Student Endpoints
-  getStudentsForBus: async (busId: string): Promise<Student[]> => {
+  getStudentsForBus: async (busNumber: string): Promise<Student[]> => {
     const students = await apiRequest<(Student & { _id: string })[]>(
-      `${API_BASE_URL}/students/list?busId=${busId}`
-    );
+      `${API_BASE_URL}/students/list?busNumber=${busNumber}`
+    );
     console.log("Raw students data from API:", students);
     // Map _id to id for each student
     return students.map(s => ({ ...s, id: s._id }));

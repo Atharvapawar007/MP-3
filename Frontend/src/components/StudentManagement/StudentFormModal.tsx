@@ -4,142 +4,138 @@ import { Button } from '../ui/button';
 import { Input } from '../ui/input';
 import { Label } from '../ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../ui/select';
-import { AlertTriangle, Loader2, Mail, User, Hash, CheckCircle } from 'lucide-react';
+import { AlertTriangle, Loader2, Mail, CheckCircle } from 'lucide-react';
 import { toast } from 'sonner';
 import type { Student } from '../../types';
 
 interface StudentFormModalProps {
-  isOpen: boolean;
-  onClose: () => void;
-  onSubmit: (studentData: Omit<Student, 'id' | 'credentialsGenerated' | 'createdAt'>) => Promise<void>;
-  student: Student | null;
-  isLoading: boolean;
-  busNumber?: string;
-  busId: string;
+  isOpen: boolean;
+  onClose: () => void;
+  onSubmit: (studentData: Omit<Student, 'id' | 'credentialsGenerated' | 'createdAt'>) => Promise<void>;
+  student: Student | null;
+  isLoading: boolean;
+  busNumber: string;
 }
 
-export function StudentFormModal({ isOpen, onClose, onSubmit, student, isLoading, busNumber = 'B001', busId }: StudentFormModalProps) {
-  const [formState, setFormState] = useState({
-    fields: {
-      name: student?.name || '',
-      prn: student?.prn || '',
-      gender: student?.gender || '',
-      email: student?.email || '',
-    },
-    touched: {
-      name: false,
-      prn: false,
-      gender: false,
-      email: false,
-    },
-    errors: {
-      name: '',
-      prn: '',
-      gender: '',
-      email: '',
-    }
-  });
+export function StudentFormModal({ isOpen, onClose, onSubmit, student, isLoading, busNumber }: StudentFormModalProps) {
+  const [formState, setFormState] = useState({
+    fields: {
+      name: student?.name || '',
+      prn: student?.prn || '',
+      gender: student?.gender || '',
+      email: student?.email || '',
+    },
+    touched: {
+      name: false,
+      prn: false,
+      gender: false,
+      email: false,
+    },
+    errors: {
+      name: '',
+      prn: '',
+      gender: '',
+      email: '',
+    }
+  });
 
-  useEffect(() => {
-    setFormState({
-      fields: {
-        name: student?.name || '',
-        prn: student?.prn || '',
-        gender: student?.gender || '',
-        email: student?.email || '',
-      },
-      touched: {
-        name: false,
-        prn: false,
-        gender: false,
-        email: false,
-      },
-      errors: {
-        name: '',
-        prn: '',
-        gender: '',
-        email: '',
-      }
-    });
-  }, [student, isOpen]);
+  useEffect(() => {
+    setFormState({
+      fields: {
+        name: student?.name || '',
+        prn: student?.prn || '',
+        gender: student?.gender || '',
+        email: student?.email || '',
+      },
+      touched: {
+        name: false,
+        prn: false,
+        gender: false,
+        email: false,
+      },
+      errors: {
+        name: '',
+        prn: '',
+        gender: '',
+        email: '',
+      }
+    });
+  }, [student, isOpen]);
 
-  const validateField = (name: string, value: string): string => {
-    if (!value.trim()) {
-      return `${name.charAt(0).toUpperCase() + name.slice(1)} is required`;
-    }
-    if (name === 'email' && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value)) {
-      return 'Please enter a valid email address';
-    }
-    return '';
-  };
+  const validateField = (name: string, value: string): string => {
+    if (!value.trim()) {
+      return `${name.charAt(0).toUpperCase() + name.slice(1)} is required`;
+    }
+    if (name === 'email' && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value)) {
+      return 'Please enter a valid email address';
+    }
+    return '';
+  };
 
-  const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const { name, value } = e.target;
-    const error = validateField(name, value);
-    
-    setFormState(prev => ({
-      ...prev,
-      fields: { ...prev.fields, [name]: value },
-      touched: { ...prev.touched, [name]: true },
-      errors: { ...prev.errors, [name]: error }
-    }));
-  };
+  const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const { name, value } = e.target;
+    const error = validateField(name, value);
+    
+    setFormState(prev => ({
+      ...prev,
+      fields: { ...prev.fields, [name]: value },
+      touched: { ...prev.touched, [name]: true },
+      errors: { ...prev.errors, [name]: error }
+    }));
+  };
 
-  const handleGenderChange = (value: string) => {
-    const error = validateField('gender', value);
-    
-    setFormState(prev => ({
-      ...prev,
-      fields: { ...prev.fields, gender: value },
-      touched: { ...prev.touched, gender: true },
-      errors: { ...prev.errors, gender: error }
-    }));
-  };
+  const handleGenderChange = (value: string) => {
+    const error = validateField('gender', value);
+    
+    setFormState(prev => ({
+      ...prev,
+      fields: { ...prev.fields, gender: value },
+      touched: { ...prev.touched, gender: true },
+      errors: { ...prev.errors, gender: error }
+    }));
+  };
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    
-    setFormState(prev => ({
-      ...prev,
-      touched: {
-        name: true,
-        prn: true,
-        gender: true,
-        email: true,
-      }
-    }));
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    
+    setFormState(prev => ({
+      ...prev,
+      touched: {
+        name: true,
+        prn: true,
+        gender: true,
+        email: true,
+      }
+    }));
 
-    const errors = {
-      name: validateField('name', formState.fields.name),
-      prn: validateField('prn', formState.fields.prn),
-      gender: validateField('gender', formState.fields.gender),
-      email: validateField('email', formState.fields.email),
-    };
+    const errors = {
+      name: validateField('name', formState.fields.name),
+      prn: validateField('prn', formState.fields.prn),
+      gender: validateField('gender', formState.fields.gender),
+      email: validateField('email', formState.fields.email),
+    };
 
-    setFormState(prev => ({
-      ...prev,
-      errors
-    }));
+    setFormState(prev => ({
+      ...prev,
+      errors
+    }));
 
-    if (Object.values(errors).some(error => error)) {
-      toast.error('Please correct all errors before submitting.');
-      return;
-    }
+    if (Object.values(errors).some(error => error)) {
+      toast.error('Please correct all errors before submitting.');
+      return;
+    }
 
-    try {
-      const userData = {
-        ...formState.fields,
-        busId,
-        // NOTE: This line is a potential dependency issue. 
-        // Consider passing userId as a prop from the parent.
-        userId: localStorage.getItem('userId') as string
-      };
-      await onSubmit(userData);
-    } catch (error) {
-      console.error('Form submission error:', error);
-      toast.error('Failed to submit form. Please try again.');
-    }
-  };
+    try {
+      const userData = {
+        ...formState.fields,
+        busNumber
+      };
+      await onSubmit(userData);
+    } catch (error) {
+      console.error('Form submission error:', error);
+      toast.error('Failed to submit form. Please try again.');
+    }
+  };
 
   return (
     <Dialog open={isOpen} onOpenChange={onClose}>

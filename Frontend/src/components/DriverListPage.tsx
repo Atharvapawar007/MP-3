@@ -17,7 +17,6 @@ interface DriverListPageProps {
   onDriverSelect?: (driver: Driver) => void;
   onBack: () => void;
   onLogout: () => void;
-  onDeleteDriver: (driverId: string) => void;
 }
 
 export function DriverListPage({
@@ -25,7 +24,6 @@ export function DriverListPage({
   onDriverSelect,
   onBack,
   onLogout,
-  onDeleteDriver,
 }: DriverListPageProps) {
   const [drivers, setDrivers] = useState<Driver[]>(propDrivers || []);
   const [loading, setLoading] = useState(true);
@@ -71,8 +69,8 @@ export function DriverListPage({
       // Map UI fields to backend expectations
       const payload: any = {
         name: updatedFields.name ?? editingDriver.name,
-        number: (updatedFields as any).driverId ?? editingDriver.driverId,
-        contact: (updatedFields as any).phone ?? editingDriver.phone,
+        driverNumber: updatedFields.driverNumber ?? editingDriver.driverNumber,
+        contact: updatedFields.contact ?? editingDriver.contact,
         email: updatedFields.email ?? editingDriver.email,
         gender: updatedFields.gender ?? editingDriver.gender,
       };

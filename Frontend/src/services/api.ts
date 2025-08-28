@@ -42,9 +42,9 @@ const api = {
     return handleResponse(response);
   },
 
-  deleteDriver: async (driverId: string): Promise<void> => {
-    console.log('Deleting driver with ID:', driverId);
-    const response = await fetch(`${API_BASE_URL}/drivers/delete/${driverId}`, {
+  deleteDriver: async (driverNumber: string): Promise<void> => {
+    console.log('Deleting driver with driverNumber:', driverNumber);
+    const response = await fetch(`${API_BASE_URL}/drivers/delete/${driverNumber}`, {
       method: 'DELETE',
       headers: { 
         'Authorization': `Bearer ${getToken()}`,
@@ -56,15 +56,15 @@ const api = {
     return result;
   },
 
-  getDriverById: async (driverId: string): Promise<Driver> => {
-    const response = await fetch(`${API_BASE_URL}/drivers/${driverId}`, {
+  getDriverById: async (driverNumber: string): Promise<Driver> => {
+    const response = await fetch(`${API_BASE_URL}/drivers/${driverNumber}`, {
       headers: { 'Authorization': `Bearer ${getToken()}` },
     });
     return handleResponse(response);
   },
 
-  updateDriver: async (driverId: string, driverData: Partial<Driver>): Promise<Driver> => {
-    const response = await fetch(`${API_BASE_URL}/drivers/update/${driverId}`, {
+  updateDriver: async (driverNumber: string, driverData: Partial<Driver>): Promise<Driver> => {
+    const response = await fetch(`${API_BASE_URL}/drivers/update/${driverNumber}`, {
       method: 'PUT',
       headers: {
         'Content-Type': 'application/json',
@@ -85,8 +85,8 @@ const api = {
   },
 
   // Student endpoints
-  getStudentsForBus: async (busId: string): Promise<Student[]> => {
-    const response = await fetch(`${API_BASE_URL}/students/list?busId=${busId}`, {
+  getStudentsForBus: async (busNumber: string): Promise<Student[]> => {
+    const response = await fetch(`${API_BASE_URL}/students/list?busNumber=${busNumber}`, {
       headers: { 'Authorization': `Bearer ${getToken()}` },
     });
     return handleResponse(response);
@@ -160,14 +160,14 @@ const api = {
   },
 
   // Send invitations to students for the future app
-  sendInvitations: async (busId: string): Promise<void> => {
+  sendInvitations: async (busNumber: string): Promise<void> => {
     const response = await fetch(`${API_BASE_URL}/students/send-invitations`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
         'Authorization': `Bearer ${getToken()}`,
       },
-      body: JSON.stringify({ busId }),
+      body: JSON.stringify({ busNumber }),
     });
     return handleResponse(response);
   },

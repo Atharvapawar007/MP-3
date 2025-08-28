@@ -55,49 +55,81 @@ CREATE TABLE IF NOT EXISTS `users` (
 ### 3.2 drivers
 ```sql
 CREATE TABLE IF NOT EXISTS `drivers` (
-  `id` INT NOT NULL AUTO_INCREMENT,
+  `driver_number` VARCHAR(100) NOT NULL,
   `name` VARCHAR(255) NOT NULL,
-  `number` VARCHAR(100) NOT NULL,
   `gender` ENUM('male','female','other') NOT NULL,
   `contact` VARCHAR(100) NOT NULL,
   `email` VARCHAR(255) NOT NULL,
-  `bus_plate` VARCHAR(100) NOT NULL,
-  `bus_number` VARCHAR(100) NOT NULL,
-  `user_id` INT NOT NULL,
+  `bus_number` VARCHAR(100) NULL,
   `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   `updated_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-  PRIMARY KEY (`id`),
-  UNIQUE KEY `uk_drivers_number` (`number`),
+  PRIMARY KEY (`driver_number`),
   UNIQUE KEY `uk_drivers_email` (`email`),
-  UNIQUE KEY `uk_drivers_bus_plate` (`bus_plate`),
-  UNIQUE KEY `uk_drivers_bus_number` (`bus_number`),
-  KEY `idx_drivers_user_id` (`user_id`),
-  CONSTRAINT `fk_drivers_user_id` FOREIGN KEY (`user_id`) REFERENCES `users`(`id`) ON DELETE CASCADE ON UPDATE CASCADE
+  KEY `idx_drivers_bus_number` (`bus_number`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 ```
 
-### 3.3 students
+### 3.3 buses
+```sql
+CREATE TABLE IF NOT EXISTS `buses` (
+  `bus_number` VARCHAR(100) NOT NULL,
+  `number_plate` VARCHAR(100) NOT NULL,
+  `driver_number` VARCHAR(100) NULL,
+  `is_active` TINYINT NOT NULL DEFAULT 0,
+  `current_latitude` DECIMAL(10,8) NULL,
+  `current_longitude` DECIMAL(11,8) NULL,
+  `last_location_update` DATETIME NULL,
+  `students_alloted` INT NOT NULL DEFAULT 0,
+  `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `updated_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (`bus_number`),
+  UNIQUE KEY `uk_buses_number_plate` (`number_plate`),
+  UNIQUE KEY `uk_buses_driver_number` (`driver_number`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+```
+
+### 3.4 students
 ```sql
 CREATE TABLE IF NOT EXISTS `students` (
   `prn` VARCHAR(100) NOT NULL,
   `name` VARCHAR(255) NOT NULL,
   `gender` ENUM('male','female','other') NOT NULL,
   `email` VARCHAR(255) NOT NULL,
-  `bus_id` INT NOT NULL,
-  `username` VARCHAR(255) NULL,
-  `password` VARCHAR(255) NULL,
-  `credentials_generated` TINYINT(1) NOT NULL DEFAULT 0,
-  `invitation_sent` TINYINT(1) NOT NULL DEFAULT 0,
+  `bus_number` VARCHAR(100) NOT NULL,
+  `invitation_sent` TINYINT NOT NULL DEFAULT 0,
   `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   `updated_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   PRIMARY KEY (`prn`),
   UNIQUE KEY `uk_students_email` (`email`),
-  KEY `idx_students_bus_id` (`bus_id`),
-  CONSTRAINT `fk_students_bus_id` FOREIGN KEY (`bus_id`) REFERENCES `drivers`(`id`) ON DELETE CASCADE ON UPDATE CASCADE
+  KEY `idx_students_bus_number` (`bus_number`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 ```
 
-## 4) Optional seed (create an admin)
+## 4) Add foreign key constraints
+
+After all tables are created, add the foreign key constraints to establish relationships:
+
+```sql
+-- Add foreign key constraint from drivers to buses
+ALTER TABLE `drivers` 
+ADD CONSTRAINT `fk_drivers_bus_number` 
+FOREIGN KEY (`bus_number`) REFERENCES `buses`(`bus_number`) 
+ON DELETE SET NULL ON UPDATE CASCADE;
+
+-- Add foreign key constraint from buses to drivers  
+ALTER TABLE `buses` 
+ADD CONSTRAINT `fk_buses_driver_number` 
+FOREIGN KEY (`driver_number`) REFERENCES `drivers`(`driver_number`) 
+ON DELETE SET NULL ON UPDATE CASCADE;
+
+-- Add foreign key constraint from students to buses
+ALTER TABLE `students` 
+ADD CONSTRAINT `fk_students_bus_number` 
+FOREIGN KEY (`bus_number`) REFERENCES `buses`(`bus_number`) 
+ON DELETE CASCADE ON UPDATE CASCADE;
+```
+
+## 5) Optional seed (create an admin)
 
 You can run the backend script which creates an admin automatically after DB connection is established, or insert manually for quick testing:
 
@@ -108,7 +140,7 @@ VALUES ('admin@example.com', '$2b$10$replace_with_bcrypt_hash', 'admin');
 
 Note: Passwords must be bcrypt-hashed in production. The backend will hash when creating via API/script.
 
-## 5) Verify schema
+## 6) Verify schema
 
 ```sql
 -- Ensure tables exist
@@ -117,15 +149,17 @@ SHOW TABLES;
 -- Inspect columns
 DESCRIBE `users`;
 DESCRIBE `drivers`;
+DESCRIBE `buses`;
 DESCRIBE `students`;
 
 -- Quick integrity checks
 SELECT COUNT(*) AS users_cnt FROM `users`;
 SELECT COUNT(*) AS drivers_cnt FROM `drivers`;
+SELECT COUNT(*) AS buses_cnt FROM `buses`;
 SELECT COUNT(*) AS students_cnt FROM `students`;
 ```
 
-## 6) Configure Backend .env
+## 7) Configure Backend .env
 
 Map DB credentials in `Backend/.env`:
 
@@ -147,7 +181,7 @@ EMAIL_PASS=your-app-password
 EMAIL_FROM=your-email@example.com
 ```
 
-## 7) Start the Backend
+## 8) Start the Backend
 
 - Ensure MySQL is running.
 - From `Backend/`: `npm run dev`

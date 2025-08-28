@@ -3,21 +3,21 @@ import { Card, CardContent } from '../ui/card';
 import type { Bus as BusType } from '../../types';
 
 interface BusCardProps {
-  bus: BusType;
-  isSelected: boolean;
-  onSelect: (busId: string) => void;
-  studentCount: number;
+  bus: BusType;
+  isSelected: boolean;
+  onSelect: (busNumber: string) => void;
+  studentCount: number;
 }
 
 export function BusCard({ bus, isSelected, onSelect, studentCount }: BusCardProps) {
-  const selectionClasses = isSelected
-    ? 'ring-2 ring-primary bg-accent/10 border-primary'
-    : 'border-border';
+  const selectionClasses = isSelected
+    ? 'ring-2 ring-primary bg-accent/10 border-primary'
+    : 'border-border';
 
   return (
     <Card
       className={`cursor-pointer border bg-card transform transition-transform duration-200 ease-out shadow-md hover:shadow-lg hover:scale-105 hover:border-secondary/50 ${selectionClasses}`}
-      onClick={() => onSelect(bus.id)}
+      onClick={() => onSelect(bus.busNumber)}
     >
       <CardContent className="p-4">
         <div className="flex items-center gap-3 mb-3">

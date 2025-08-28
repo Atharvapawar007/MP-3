@@ -19,7 +19,7 @@ router.put('/update/:id', verifyToken, updateStudent);
 router.delete('/delete/:id', verifyToken, deleteStudent);
 
 // GET /api/students/list
-// Route to get a list of all students, with optional busId query parameter.
+// Route to get a list of all students, with optional busNumber query parameter.
 router.get('/list', verifyToken, getStudents);
 
 // POST /api/students/send-credentials/:id

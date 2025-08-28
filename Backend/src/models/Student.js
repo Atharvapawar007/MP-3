@@ -31,13 +31,13 @@ const Student = sequelize.define('Student', {
             this.setDataValue('email', value.trim());
         }
     },
-    busId: {
-        type: DataTypes.INTEGER,
+    busNumber: {
+        type: DataTypes.STRING,
         allowNull: false,
-        field: 'bus_id',
+        field: 'bus_number',
         references: {
-            model: 'drivers',
-            key: 'id'
+            model: 'buses',
+            key: 'bus_number'
         }
     },
     invitationSent: {
@@ -49,7 +49,7 @@ const Student = sequelize.define('Student', {
     tableName: 'students',
     underscored: true,
     indexes: [
-        { fields: ['bus_id'] },
+        { fields: ['bus_number'] },
         { fields: ['email'] }
     ],
     defaultScope: {

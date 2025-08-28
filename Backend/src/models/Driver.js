@@ -3,11 +3,6 @@ console.log('[models/Driver] Module loaded');
 import { sequelize } from '../services/database.js';
 
 const Driver = sequelize.define('Driver', {
-    id: {
-        type: DataTypes.INTEGER,
-        primaryKey: true,
-        autoIncrement: true
-    },
     name: {
         type: DataTypes.STRING,
         allowNull: false,
@@ -15,12 +10,13 @@ const Driver = sequelize.define('Driver', {
             this.setDataValue('name', value.trim());
         }
     },
-    number: {
+    driverNumber: {
         type: DataTypes.STRING,
+        primaryKey: true,
         allowNull: false,
-        unique: true,
+        field: 'driver_number',
         set(value) {
-            this.setDataValue('number', value.trim());
+            this.setDataValue('driverNumber', value.trim());
         }
     },
     gender: {
@@ -46,31 +42,16 @@ const Driver = sequelize.define('Driver', {
             this.setDataValue('email', value.toLowerCase().trim());
         }
     },
-    busPlate: {
-        type: DataTypes.STRING,
-        allowNull: false,
-        unique: true,
-        field: 'bus_plate',
-        set(value) {
-            this.setDataValue('busPlate', value.trim());
-        }
-    },
     busNumber: {
         type: DataTypes.STRING,
-        allowNull: false,
-        unique: true,
+        allowNull: true,
         field: 'bus_number',
-        set(value) {
-            this.setDataValue('busNumber', value.trim());
-        }
-    },
-    userId: {
-        type: DataTypes.INTEGER,
-        allowNull: false,
-        field: 'user_id',
         references: {
-            model: 'users',
-            key: 'id'
+            model: 'buses',
+            key: 'bus_number'
+        },
+        set(value) {
+            this.setDataValue('busNumber', value ? value.trim() : null);
         }
     }
 }, {

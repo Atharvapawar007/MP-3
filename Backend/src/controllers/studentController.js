@@ -1,5 +1,5 @@
 import { sendInvitationEmail } from '../services/emailService.js';
-import { Student, Driver } from '../models/index.js';
+import { Student, Driver, Bus } from '../models/index.js';
 import { Op } from 'sequelize';
 console.log('[studentController] Module loaded');
 
@@ -8,10 +8,9 @@ console.log('[studentController] Module loaded');
 // ================================================================
 export const addStudent = async (req, res) => {
     try {
-        const { name, prn, gender, email, busId } = req.body;
-        const userId = req.user.id; // Extract userId from the authenticated user
+        const { name, prn, gender, email, busNumber } = req.body;
 
-        console.log('[studentController.addStudent] data:', { name, prn, gender, email, busId, userId });
+        console.log('[studentController.addStudent] data:', { name, prn, gender, email, busNumber });
 
         // Check for duplicate PRN or email
         console.log('[studentController.addStudent] checking duplicates');
@@ -28,11 +27,11 @@ export const addStudent = async (req, res) => {
             return res.status(409).json({ message: 'A student with this email already exists' });
         }
 
-        // Check if the bus exists
-        console.log('[studentController.addStudent] verifying bus:', busId);
-        const bus = await Driver.findByPk(busId);
+        // Check if the bus exists (verify in Bus table, not Driver)
+        console.log('[studentController.addStudent] verifying bus:', busNumber);
+        const bus = await Bus.findByPk(busNumber);
         if (!bus) {
-            console.log('Bus not found:', busId);
+            console.log('Bus not found:', busNumber);
             return res.status(404).json({ message: 'The specified bus does not exist' });
         }
 
@@ -44,10 +43,19 @@ export const addStudent = async (req, res) => {
             name,
             gender,
             email,
-            busId,
-            userId,
+            busNumber,
             invitationSent: false
         });
+
+        // Recompute and persist the accurate students_alloted count for the bus
+        try {
+            const studentCount = await Student.count({ where: { busNumber } });
+            await Bus.update({ studentsAlloted: studentCount }, { where: { busNumber } });
+            console.log('[studentController.addStudent] Updated students_alloted for bus', busNumber, 'to', studentCount);
+        } catch (countErr) {
+            console.error('[studentController.addStudent] Failed to update students_alloted for bus', busNumber, countErr);
+            // Do not fail the primary operation; continue
+        }
 
         // Prepare response expected by frontend
         const studentResponse = {
@@ -56,8 +64,7 @@ export const addStudent = async (req, res) => {
             name: newStudent.name,
             gender: newStudent.gender,
             email: newStudent.email,
-            busId: newStudent.busId,
-            userId: newStudent.userId,
+            busNumber: newStudent.busNumber,
             invitationSent: newStudent.invitationSent,
             createdAt: newStudent.createdAt,
             updatedAt: newStudent.updatedAt
@@ -112,8 +119,7 @@ export const updateStudent = async (req, res) => {
             name: student.name,
             gender: student.gender,
             email: student.email,
-            busId: student.busId,
-            userId: student.userId,
+            busNumber: student.busNumber,
             invitationSent: student.invitationSent,
             createdAt: student.createdAt,
             updatedAt: student.updatedAt
@@ -142,7 +148,18 @@ export const deleteStudent = async (req, res) => {
             return res.status(404).json({ message: 'Student not found' });
         }
 
+        const busNumber = existingStudent.busNumber;
         await Student.destroy({ where: { prn: id } });
+        
+        // Recompute and persist the accurate students_alloted count for the bus
+        try {
+            const studentCount = await Student.count({ where: { busNumber } });
+            await Bus.update({ studentsAlloted: studentCount }, { where: { busNumber } });
+            console.log('[studentController.deleteStudent] Updated students_alloted for bus', busNumber, 'to', studentCount);
+        } catch (countErr) {
+            console.error('[studentController.deleteStudent] Failed to update students_alloted for bus', busNumber, countErr);
+            // Continue; deletion succeeded
+        }
         console.log('[studentController.deleteStudent] deleted:', { prn: id, name: existingStudent.name });
         res.status(200).json({ message: 'Student successfully deleted' });
 
@@ -153,16 +170,16 @@ export const deleteStudent = async (req, res) => {
 };
 
 // ================================================================
-// Get all students, with optional filtering by busId
+// Get all students, with optional filtering by busNumber
 // ================================================================
 export const getStudents = async (req, res) => {
     try {
-        const { busId } = req.query;
+        const { busNumber } = req.query;
         let students = [];
-        console.log('[studentController.getStudents] busId:', busId);
+        console.log('[studentController.getStudents] busNumber:', busNumber);
 
-        if (busId) {
-            students = await Student.findAll({ where: { busId } });
+        if (busNumber) {
+            students = await Student.findAll({ where: { busNumber } });
         }
 
         // Transform students to include id and prn fields for frontend compatibility
@@ -172,8 +189,7 @@ export const getStudents = async (req, res) => {
             name: s.name,
             gender: s.gender,
             email: s.email,
-            busId: s.busId,
-            userId: s.userId,
+            busNumber: s.busNumber,
             invitationSent: s.invitationSent,
             createdAt: s.createdAt,
             updatedAt: s.updatedAt
@@ -289,16 +305,15 @@ export const sendBulkCredentials = async (req, res) => {
 // ================================================================
 export const sendInvitations = async (req, res) => {
     try {
-        const { busId } = req.body;
-        const userId = req.user.id;
-        console.log('[studentController.sendInvitations] busId:', busId, 'userId:', userId);
+        const { busNumber } = req.body;
+        console.log('[studentController.sendInvitations] busNumber:', busNumber);
 
-        if (!busId) {
-            return res.status(400).json({ message: 'Bus ID is required' });
+        if (!busNumber) {
+            return res.status(400).json({ message: 'Bus number is required' });
         }
 
-        // Check if the bus exists
-        const bus = await Driver.findByPk(busId);
+        // Check if the bus exists (verify in Bus table)
+        const bus = await Bus.findByPk(busNumber);
         if (!bus) {
             return res.status(404).json({ message: 'The specified bus does not exist' });
         }
@@ -306,7 +321,7 @@ export const sendInvitations = async (req, res) => {
         // Get all students for this bus who haven't received invitations yet
         const students = await Student.findAll({ 
             where: {
-                busId: busId,
+                busNumber: busNumber,
                 invitationSent: false
             }
         });

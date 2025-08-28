@@ -1,35 +1,43 @@
-import { Driver } from '../models/index.js';
+import { Driver, Bus } from '../models/index.js';
 import { Op } from 'sequelize';
 console.log('[busController] Module loaded');
 
 export const getBuses = async (req, res) => {
     try {
         console.log('[busController.getBuses] Fetching all buses');
-        // Get all drivers that have buses
-        const drivers = await Driver.findAll({
-            where: {
-                busPlate: { [Op.ne]: null }
-            }
+        // Get all buses with their associated drivers
+        const buses = await Bus.findAll({
+            include: [{
+                model: Driver,
+                as: 'driver',
+                required: false
+            }]
         });
-        console.log('[busController.getBuses] Found drivers with buses:', drivers.length);
+        console.log('[busController.getBuses] Found buses:', buses.length);
 
-        // Transform each driver's bus info into Bus objects with driver details
-        const buses = drivers.map(driver => {
-            console.log('[busController.getBuses] Processing driver:', driver.id);
+        // Transform each bus into the expected format
+        const transformedBuses = buses.map(bus => {
+            console.log('[busController.getBuses] Processing bus:', bus.busNumber);
             return {
-                id: String(driver.id),
-                plateNumber: driver.busPlate,
-                busNumber: driver.busNumber,
-                driverId: String(driver.id),
-                driverName: driver.name,
-                driverContact: driver.contact,
-                createdAt: driver.createdAt,
-                updatedAt: driver.updatedAt
+                id: bus.busNumber,
+                _id: bus.busNumber,
+                plateNumber: bus.numberPlate,
+                busNumber: bus.busNumber,
+                driverId: bus.driverNumber,
+                driverName: bus.driver ? bus.driver.name : 'Unassigned',
+                driverContact: bus.driver ? bus.driver.contact : '',
+                isActive: bus.isActive,
+                currentLatitude: bus.currentLatitude,
+                currentLongitude: bus.currentLongitude,
+                lastLocationUpdate: bus.lastLocationUpdate,
+                studentsAlloted: bus.studentsAlloted,
+                createdAt: bus.createdAt,
+                updatedAt: bus.updatedAt
             };
         });
 
-        console.log('[busController.getBuses] Sending buses:', buses.length);
-        res.status(200).json(buses);
+        console.log('[busController.getBuses] Sending buses:', transformedBuses.length);
+        res.status(200).json(transformedBuses);
     } catch (error) {
         console.error('[busController.getBuses] Error fetching buses:', error);
         console.error('[busController.getBuses] Stack:', error.stack);

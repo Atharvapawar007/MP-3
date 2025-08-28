@@ -42,7 +42,7 @@ export function DriverCard({ driver, index, onSelect, onDelete, isDeleting = fal
               {driver.name || 'N/A'}
             </h3>
             <p className="text-sm text-muted-foreground">
-              ID: {driver.driverId || 'N/A'}
+              ID: {driver.driverNumber || 'N/A'}
             </p>
           </div>
 
@@ -73,7 +73,7 @@ export function DriverCard({ driver, index, onSelect, onDelete, isDeleting = fal
           <div className="flex items-center gap-3">
             <Phone className="w-4 h-4 text-blue-700" />
             <span className="text-sm text-foreground">
-              {driver.phone || 'N/A'}
+              {driver.contact || driver.phone || 'N/A'}
             </span>
           </div>
           

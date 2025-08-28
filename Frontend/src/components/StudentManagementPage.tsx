@@ -46,7 +46,7 @@ export function StudentManagementPage({
 }: StudentManagementPageProps) {
   const [buses, setBuses] = useState<Bus[]>([]);
   const [students, setStudents] = useState<Student[]>([]);
-  const [selectedBusId, setSelectedBusId] = useState<string | null>(null);
+  const [selectedBusNumber, setSelectedBusNumber] = useState<string | null>(null);
   const [searchTerm, setSearchTerm] = useState("");
   const [error, setError] = useState<string | null>(null);
 
@@ -78,8 +78,8 @@ export function StudentManagementPage({
       const fetchedBuses = await api.getBuses();
       setBuses(fetchedBuses);
       if (fetchedBuses.length > 0) {
-        if (!selectedBusId || !fetchedBuses.some(bus => bus.id === selectedBusId)) {
-          setSelectedBusId(fetchedBuses[0].id);
+        if (!selectedBusNumber || !fetchedBuses.some(bus => bus.busNumber === selectedBusNumber)) {
+          setSelectedBusNumber(fetchedBuses[0].busNumber);
         }
       }
     } catch (error: unknown) {
@@ -88,12 +88,12 @@ export function StudentManagementPage({
     } finally {
       setLoadingBuses(false);
     }
-  }, [selectedBusId]);
+  }, [selectedBusNumber]);
 
-  const fetchStudentsForBus = useCallback(async (busId: string) => {
+  const fetchStudentsForBus = useCallback(async (busNumber: string) => {
     setLoadingStudents(true);
     try {
-      const fetchedStudents = await api.getStudentsForBus(busId);
+      const fetchedStudents = await api.getStudentsForBus(busNumber);
       
       // Validate and normalize the fetched students
       const validatedStudents = fetchedStudents.map(student => {
@@ -127,20 +127,20 @@ export function StudentManagementPage({
   }, [fetchBuses]);
 
   useEffect(() => {
-    if (selectedBusId) {
-      fetchStudentsForBus(selectedBusId);
+    if (selectedBusNumber) {
+      fetchStudentsForBus(selectedBusNumber);
     } else {
       setStudents([]);
     }
-  }, [selectedBusId, fetchStudentsForBus]);
+  }, [selectedBusNumber, fetchStudentsForBus]);
 
-  const handleBusSelection = (busId: string) => {
-    setSelectedBusId(busId);
+  const handleBusSelection = (busNumber: string) => {
+    setSelectedBusNumber(busNumber);
     setSearchTerm('');
   };
 
   const handleAddStudentClick = () => {
-    if (!selectedBusId) {
+    if (!selectedBusNumber) {
       toast.error('Please select a bus first.');
       return;
     }
@@ -185,7 +185,7 @@ export function StudentManagementPage({
   };
 
   const handleFormSubmit = async (studentData: Omit<Student, 'id' | 'createdAt'>) => {
-    if (!selectedBusId) {
+    if (!selectedBusNumber) {
         toast.error('No bus selected');
         return;
     }
@@ -210,7 +210,7 @@ export function StudentManagementPage({
                 return;
             }
             
-            const updated = await api.updateStudent(studentId, { ...studentData, busId: selectedBusId });
+            const updated = await api.updateStudent(studentId, { ...studentData, busNumber: selectedBusNumber });
             setStudents(prev => prev.map(s => {
               const sId = s.id || s._id || s.prn;
               const updatedId = updated.id || updated._id || updated.prn;
@@ -218,8 +218,8 @@ export function StudentManagementPage({
             }));
             toast.success("Student updated successfully!");
         } else {
-            console.log('Adding new student with data:', { ...studentData, busId: selectedBusId });
-            const newStudent = await api.addStudent({ ...studentData, busId: selectedBusId });
+            console.log('Adding new student with data:', { ...studentData, busNumber: selectedBusNumber });
+            const newStudent = await api.addStudent({ ...studentData, busNumber: selectedBusNumber });
             console.log('Received new student from API:', newStudent);
             
             // Ensure the new student has a valid PRN before adding to the list
@@ -304,7 +304,7 @@ export function StudentManagementPage({
 
   
   const handleSendAllInvitations = async () => {
-    if (!selectedBusId) {
+    if (!selectedBusNumber) {
       toast.error('No bus selected');
       return;
     }
@@ -316,10 +316,10 @@ export function StudentManagementPage({
     
     setSendingInvitations(true);
     try {
-      await api.sendInvitations(selectedBusId);
+      await api.sendInvitations(selectedBusNumber);
       
       // Refresh the students list to get updated invitationSent status from backend
-      await fetchStudentsForBus(selectedBusId);
+      await fetchStudentsForBus(selectedBusNumber);
       
       toast.success('Invitations sent successfully!', {
         description: `Email invitations sent to ${studentsWithoutInvitations.length} students for the BusTracker app`
@@ -350,17 +350,17 @@ export function StudentManagementPage({
 
   const selectedBus = useMemo(() => {
     try {
-      return buses.find(b => b.id === selectedBusId);
+      return buses.find(b => b.busNumber === selectedBusNumber);
     } catch (error) {
       console.error('Error finding selected bus:', error);
       return null;
     }
-  }, [buses, selectedBusId]);
+  }, [buses, selectedBusNumber]);
 
   const isSearchMode = searchTerm.length > 0;
   const studentsWithoutInvitations = useMemo(() => {
     try {
-      return selectedBus ? students.filter(s => s && s.busId === selectedBus.id && !s.invitationSent) : [];
+      return selectedBus ? students.filter(s => s && s.busNumber === selectedBus.busNumber && !s.invitationSent) : [];
     } catch (error) {
       console.error('Error filtering students without invitations:', error);
       return [];
@@ -530,9 +530,9 @@ export function StudentManagementPage({
                 <BusCard 
                   key={bus.id} 
                   bus={bus} 
-                  isSelected={selectedBusId === bus.id} 
+                  isSelected={selectedBusNumber === bus.busNumber} 
                   onSelect={handleBusSelection} 
-                  studentCount={students.filter(s => s && s.busId === bus.id).length} 
+                  studentCount={students.filter(s => s && s.busNumber === bus.busNumber).length} 
                 />
               ))}
             </div>
@@ -667,7 +667,6 @@ export function StudentManagementPage({
         onSubmit={handleFormSubmit}
         student={editingStudent}
         isLoading={studentActionId === (editingStudent?.id || editingStudent?._id || editingStudent?.prn || 'new-student')}
-        busId={selectedBusId || ''}
         busNumber={selectedBus?.busNumber || ''}
       />
 

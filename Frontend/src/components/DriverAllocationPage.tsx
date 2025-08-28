@@ -26,7 +26,7 @@ interface DriverAllocationPageProps {
   onViewStudents: () => void;
   drivers: Driver[];
   onAddDriver: (driver: Driver) => void;
-  onDeleteDriver: (driverId: string) => void;
+  onDeleteDriver: (driverNumber: string) => void;
 }
 
 export function DriverAllocationPage({ onLogout, onViewDrivers, onViewStudents, drivers, onAddDriver }: DriverAllocationPageProps) {
@@ -44,9 +44,28 @@ export function DriverAllocationPage({ onLogout, onViewDrivers, onViewStudents, 
     e.preventDefault();
     setLoading(true);
 
-    // Basic validation
-    if (!busPlate || !busNumber || !driverName || !driverNumber || !driverGender || !driverContact || !driverEmail) {
-      toast.error('Please fill in all required fields');
+    // Basic validation with detailed logging
+    const missingFields = [];
+    if (!busPlate) missingFields.push('Bus Plate');
+    if (!busNumber) missingFields.push('Bus Number');
+    if (!driverName) missingFields.push('Driver Name');
+    if (!driverNumber) missingFields.push('Driver Number');
+    if (!driverGender) missingFields.push('Driver Gender');
+    if (!driverContact) missingFields.push('Driver Contact');
+    if (!driverEmail) missingFields.push('Driver Email');
+
+    if (missingFields.length > 0) {
+      console.log('Missing fields:', missingFields);
+      console.log('Field values:', {
+        busPlate,
+        busNumber,
+        driverName,
+        driverNumber,
+        driverGender,
+        driverContact,
+        driverEmail
+      });
+      toast.error(`Missing required fields: ${missingFields.join(', ')}`);
       setLoading(false);
       return;
     }
@@ -61,7 +80,7 @@ export function DriverAllocationPage({ onLogout, onViewDrivers, onViewStudents, 
 
     const newDriver = {
       name: driverName,
-      number: driverNumber,
+      driverNumber: driverNumber,
       gender: driverGender,
       contact: driverContact,
       email: driverEmail,

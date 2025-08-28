@@ -27,7 +27,7 @@ interface Student {
   prn: string;
   gender: string;
   email: string;
-  busId: string;
+  busNumber: string;
   username?: string;
   password?: string;
   credentialsGenerated: boolean;
@@ -169,9 +169,9 @@ export default function App() {
     setDrivers(prev => [...prev, driver]);
   };
 
-  const handleDeleteDriver = (driverId: string) => {
-    setDrivers(prev => prev.filter(driver => driver.id !== driverId));
-    setStudents(prev => prev.filter(student => student.busId !== driverId));
+  const handleDeleteDriver = (driverNumber: string) => {
+    setDrivers(prev => prev.filter(driver => driver.id !== driverNumber));
+    setStudents(prev => prev.filter(student => student.busNumber !== driverNumber));
   };
 
   const handleAddStudent = (student: Student) => {
@@ -222,7 +222,6 @@ export default function App() {
             drivers={drivers as any[]}
             onBack={handleBackToAllocation}
             onLogout={handleLogout}
-            onDeleteDriver={handleDeleteDriver}
           />
         );
       case 'studentManagement':

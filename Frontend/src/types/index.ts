@@ -3,9 +3,14 @@ export interface Bus {
   _id?: string;
   busNumber: string;
   plateNumber: string;
-  driverId?: string;
+  driverNumber?: string;
   driverName: string;
   driverContact: string;
+  isActive?: boolean;
+  currentLatitude?: number;
+  currentLongitude?: number;
+  lastLocationUpdate?: string;
+  studentsAlloted?: number;
   createdAt?: string;
   updatedAt?: string;
 }
@@ -14,14 +19,11 @@ export interface Driver {
   id: string;
   _id?: string;
   name: string;
-  driverId?: string;
-  number?: string;
+  driverNumber: string;
   gender: string;
   phone?: string;
   contact?: string;
   email?: string;
-  busId?: string;
-  busPlate?: string;
   busNumber?: string;
   bus?: Bus;
   createdAt?: string;
@@ -35,7 +37,7 @@ export interface Student {
   prn?: string; // Keep for backward compatibility, but it's the same as id
   gender: string;
   email: string;
-  busId: string;
+  busNumber: string;
   invitationSent?: boolean;
   createdAt?: string;
   updatedAt?: string;

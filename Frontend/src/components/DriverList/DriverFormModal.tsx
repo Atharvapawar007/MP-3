@@ -19,21 +19,21 @@ export default function DriverFormModal({ isOpen, onClose, onSubmit, driver, isL
   const [formState, setFormState] = useState({
     fields: {
       name: driver?.name || '',
-      driverId: driver?.driverId || '',
+      driverNumber: driver?.driverNumber || '',
       gender: driver?.gender || '',
       email: driver?.email || '',
-      phone: driver?.phone || '',
+      phone: driver?.contact || driver?.phone || '',
     },
     touched: {
       name: false,
-      driverId: false,
+      driverNumber: false,
       gender: false,
       email: false,
       phone: false,
     },
     errors: {
       name: '',
-      driverId: '',
+      driverNumber: '',
       gender: '',
       email: '',
       phone: '',
@@ -44,21 +44,21 @@ export default function DriverFormModal({ isOpen, onClose, onSubmit, driver, isL
     setFormState({
       fields: {
         name: driver?.name || '',
-        driverId: driver?.driverId || '',
+        driverNumber: driver?.driverNumber || '',
         gender: driver?.gender || '',
         email: driver?.email || '',
-        phone: driver?.phone || '',
+        phone: driver?.contact || driver?.phone || '',
       },
       touched: {
         name: false,
-        driverId: false,
+        driverNumber: false,
         gender: false,
         email: false,
         phone: false,
       },
       errors: {
         name: '',
-        driverId: '',
+        driverNumber: '',
         gender: '',
         email: '',
         phone: '',
@@ -73,8 +73,8 @@ export default function DriverFormModal({ isOpen, onClose, onSubmit, driver, isL
     if (name === 'email' && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value)) {
       return 'Please enter a valid email address';
     }
-    if (name === 'driverId' && value.length < 2) {
-      return 'Driver ID must be at least 2 characters';
+    if (name === 'driverNumber' && value.length < 2) {
+      return 'Driver Number must be at least 2 characters';
     }
     if (name === 'phone' && !/^[0-9+\-() ]{7,}$/.test(value)) {
       return 'Please enter a valid contact number';
@@ -108,12 +108,12 @@ export default function DriverFormModal({ isOpen, onClose, onSubmit, driver, isL
 
     setFormState(prev => ({
       ...prev,
-      touched: { name: true, driverId: true, gender: true, email: true, phone: true }
+      touched: { name: true, driverNumber: true, gender: true, email: true, phone: true }
     }));
 
     const errors = {
       name: validateField('name', formState.fields.name),
-      driverId: validateField('driverId', formState.fields.driverId),
+      driverNumber: validateField('driverNumber', formState.fields.driverNumber),
       gender: validateField('gender', formState.fields.gender),
       email: validateField('email', formState.fields.email),
       phone: validateField('phone', formState.fields.phone),
@@ -126,14 +126,14 @@ export default function DriverFormModal({ isOpen, onClose, onSubmit, driver, isL
     // Map UI fields to backend expected fields
     const payload: Partial<Driver> & { number?: string; contact?: string } = {
       name: formState.fields.name,
-      driverId: formState.fields.driverId,
+      driverNumber: formState.fields.driverNumber,
       gender: formState.fields.gender,
       email: formState.fields.email,
       phone: formState.fields.phone,
       // Backend expects number/contact; we'll provide both shapes for safety
       // The API service will JSON.stringify as-is
       // @ts-ignore - allow extra fields for backend mapping
-      number: formState.fields.driverId,
+      number: formState.fields.driverNumber,
       // @ts-ignore
       contact: formState.fields.phone,
     } as any;
@@ -176,15 +176,15 @@ export default function DriverFormModal({ isOpen, onClose, onSubmit, driver, isL
               </div>
 
               <div className="space-y-2">
-                <Label htmlFor="driverId" className="text-foreground">Driver Number/ID <span className="text-destructive">*</span></Label>
+                <Label htmlFor="driverNumber" className="text-foreground">Driver Number <span className="text-destructive">*</span></Label>
                 <div className="relative">
                   <Hash className="absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-                  <Input id="driverId" name="driverId" type="text" placeholder="e.g., DRV123"
-                    value={formState.fields.driverId} onChange={handleInputChange}
-                    className={`border-2 border-border focus:border-primary focus:ring-primary pl-10 transition-colors ${formState.touched.driverId && formState.errors.driverId ? 'border-destructive' : ''}`} />
+                  <Input id="driverNumber" name="driverNumber" type="text" placeholder="e.g., DRV123"
+                    value={formState.fields.driverNumber} onChange={handleInputChange}
+                    className={`border-2 border-border focus:border-primary focus:ring-primary pl-10 transition-colors ${formState.touched.driverNumber && formState.errors.driverNumber ? 'border-destructive' : ''}`} />
                 </div>
-                {formState.touched.driverId && formState.errors.driverId && (
-                  <p className="mt-1 text-sm text-destructive">{formState.errors.driverId}</p>
+                {formState.touched.driverNumber && formState.errors.driverNumber && (
+                  <p className="mt-1 text-sm text-destructive">{formState.errors.driverNumber}</p>
                 )}
               </div>
 
